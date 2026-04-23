@@ -1,0 +1,6 @@
+{
+  "name": "Sales Pulse",
+  "description": "An application for employees to track daily sourcing metrics with real-time MTD calculations and sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

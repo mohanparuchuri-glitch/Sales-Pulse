@@ -1,0 +1,82 @@
+{
+  "entities": {
+    "SourcingRecord": {
+      "title": "Sourcing Record",
+      "description": "Daily sourcing metrics for an employee.",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "format": "date", "description": "The date of the record." },
+        "employeeName": { "type": "string", "description": "Name of the employee." },
+        "employeeId": { "type": "string", "description": "Employee ID." },
+        "baseLocation": { "type": "string", "description": "Assigned location of the employee." },
+        "numBr": { "type": "integer", "description": "Number of BR." },
+        "visitedBrCodes": { "type": "string", "description": "Visited BR codes today." },
+        "ftdSourcingLakhs": { "type": "number", "description": "FTD Sourcing in Lakhs." },
+        "mtdSourcingLakhs": { "type": "number", "description": "MTD Sourcing in Lakhs." },
+        "ftdAaNops": { "type": "integer", "description": "FTD AA NOPS." },
+        "mtdAaNops": { "type": "integer", "description": "MTD AA NOPS." },
+        "ftd2kNops": { "type": "integer", "description": "FTD 2K NOPS." },
+        "mtd2kNops": { "type": "integer", "description": "MTD 2K NOPS." },
+        "ftd3kNops": { "type": "integer", "description": "FTD 3K NOPS." },
+        "mtd23kNops": { "type": "integer", "description": "MTD 23K NOPS." },
+        "newCustomersExplained": { "type": "integer", "description": "Today number of new customers explained." },
+        "userId": { "type": "string", "description": "Firebase Auth User ID of the uploader." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of creation." }
+      },
+      "required": ["date", "employeeName", "employeeId", "userId"]
+    },
+    "Admin": {
+      "title": "Admin",
+      "description": "User with administrative privileges.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "description": "Email address of the admin." },
+        "addedAt": { "type": "string", "format": "date-time", "description": "Timestamp when added." }
+      },
+      "required": ["email"]
+    },
+    "Employee": {
+      "title": "Employee",
+      "description": "Authorized employee in the system.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Employee ID code." },
+        "name": { "type": "string", "description": "Full name of the employee." },
+        "location": { "type": "string", "description": "Assigned base location." },
+        "role": { "type": "string", "description": "Role Designation." },
+        "grade": { "type": "string", "description": "Employee Grade." },
+        "status": { "type": "string", "enum": ["active", "resigned"], "description": "Current employment status." },
+        "targetFY": { "type": "number", "description": "Total target for the current fiscal year." },
+        "addedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "location", "role", "grade", "status"]
+    },
+    "Settings": {
+      "title": "Settings",
+      "description": "Global application configuration.",
+      "type": "object",
+      "properties": {
+        "targetWhatsApp": { "type": "string", "description": "Default phone number for reporting." },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      }
+    }
+  },
+  "firestore": {
+    "/sourcingRecords/{recordId}": {
+      "schema": "SourcingRecord",
+      "description": "Historical sourcing records."
+    },
+    "/admins/{email}": {
+      "schema": "Admin",
+      "description": "Authorized administrators."
+    },
+    "/employees/{employeeId}": {
+      "schema": "Employee",
+      "description": "Registered employees list."
+    },
+    "/settings/{settingId}": {
+      "schema": "Settings",
+      "description": "Configuration documents."
+    }
+  }
+}

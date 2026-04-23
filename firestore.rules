@@ -1,0 +1,87 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'mohanparuchuri@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.token.email))
+      );
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidSourcingRecord(data) {
+      return data.keys().hasAll(['date', 'employeeName', 'employeeId', 'numBr', 'visitedBrCodes', 'ftdSourcingLakhs', 'mtdSourcingLakhs', 'ftdAaNops', 'mtdAaNops', 'ftd2kNops', 'mtd2kNops', 'ftd3kNops', 'mtd23kNops', 'newCustomersExplained', 'userId', 'createdAt'])
+        && data.keys().size() == 16
+        && data.date is string && data.date.size() <= 20
+        && data.employeeName is string && data.employeeName.size() <= 100
+        && data.employeeId is string && data.employeeId.size() <= 50
+        && data.numBr is int
+        && data.visitedBrCodes is string && data.visitedBrCodes.size() <= 255
+        && data.ftdSourcingLakhs is number
+        && data.mtdSourcingLakhs is number
+        && data.ftdAaNops is int
+        && data.mtdAaNops is int
+        && data.ftd2kNops is int
+        && data.mtd2kNops is int
+        && data.ftd3kNops is int
+        && data.mtd23kNops is int
+        && data.newCustomersExplained is int
+        && data.userId == request.auth.uid
+        && data.createdAt == request.time;
+    }
+
+    match /sourcingRecords/{recordId} {
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow get: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      
+      allow create: if isSignedIn() 
+        && isValidId(recordId)
+        && isValidSourcingRecord(incoming());
+        
+      allow update: if false; // Records are immutable
+      allow delete: if isOwner(resource.data.userId) || isAdmin();
+    }
+
+    match /admins/{email} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn() && (request.auth.token.email == 'mohanparuchuri@gmail.com' || resource.data.email == request.auth.token.email);
+      allow write: if isSignedIn() && request.auth.token.email == 'mohanparuchuri@gmail.com';
+    }
+
+    match /employees/{employeeId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /settings/{settingId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+  }
+}
