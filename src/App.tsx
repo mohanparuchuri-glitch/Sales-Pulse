@@ -1,11 +1,5 @@
 import { useState, useEffect, useCallback, useRef, type FormEvent } from 'react';
 import { 
-  onAuthStateChanged, 
-  signInWithPopup, 
-  signOut, 
-  User 
-} from 'firebase/auth';
-import { 
   collection, 
   query, 
   where, 
@@ -38,7 +32,7 @@ import {
   AreaChart,
   Area
 } from 'recharts';
-import { auth, db, googleProvider } from './lib/firebase';
+import { db } from './lib/firebase';
 import { cn } from './lib/utils';
 import { 
   LayoutDashboard, 
@@ -190,8 +184,8 @@ const AdSlot = ({ type }: { type: 'horizontal' | 'sidebar' | 'footer' }) => {
 };
 
 export default function App() {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [user] = useState({ uid: 'public-user', displayName: 'Public User', email: 'public@example.com' });
+  const [loading, setLoading] = useState(false);
   const [records, setRecords] = useState<SourcingRecord[]>([]);
   const [activeEmpHistory, setActiveEmpHistory] = useState<SourcingRecord | null>(null);
   const [form, setForm] = useState(INITIAL_FORM_STATE);
@@ -319,29 +313,12 @@ export default function App() {
     }
   };
 
-  // Auth Listener
+  // Auth Listener (Disabled for public access)
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      setUser(currentUser);
-      if (currentUser) {
-        // Quick check if primary admin
-        if (currentUser.email === PRIMARY_ADMIN) {
-          setIsAdmin(true);
-        } else {
-          // Check if in admins collection
-          try {
-            const adminDoc = await getDocs(query(collection(db, 'admins'), where('email', '==', currentUser.email)));
-            setIsAdmin(!adminDoc.empty);
-          } catch (e) {
-            console.error("Admin check failed", e);
-            setIsAdmin(false);
-          }
-        }
-      } else {
-        setIsAdmin(false);
-      }
-      setLoading(false);
-    });
+    // setIsAdmin(true); // Open admin features to everyone in public mode
+    
+    // Check if persistent admin preference or just default to true for this simplified app
+    setIsAdmin(true);
 
     // Global Settings Listener
     const unsubSettings = onSnapshot(doc(db, 'settings', 'config'), (snapshot) => {
@@ -357,7 +334,6 @@ export default function App() {
     });
 
     return () => {
-      unsubscribe();
       unsubSettings();
       unsubEmployees();
     };
@@ -788,16 +764,6 @@ export default function App() {
     return prevMTD + currentFTD;
   };
 
-  const handleLogin = async () => {
-    try {
-      await signInWithPopup(auth, googleProvider);
-    } catch (error) {
-      console.error("Login failed", error);
-    }
-  };
-
-  const handleLogout = () => signOut(auth);
-
   const checkDuplicate = async () => {
     if (!user) return true;
     const q = query(
@@ -920,41 +886,6 @@ export default function App() {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-[#E4E3E0] flex items-center justify-center font-mono">
-        <Loader2 className="w-8 h-8 animate-spin text-[#141414]" />
-      </div>
-    );
-  }
-
-  if (!user) {
-    return (
-      <div className="min-h-screen bg-[#E4E3E0] flex flex-col items-center justify-center p-6 font-mono text-[#141414]">
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="max-w-md w-full bg-white border border-[#141414] p-8 shadow-[8px_8px_0px_0px_rgba(20,20,20,1)]"
-        >
-          <div className="flex items-center gap-3 mb-8 border-b border-[#141414] pb-4">
-            <LayoutDashboard className="w-8 h-8" />
-            <h1 className="text-xl font-bold tracking-tighter uppercase italic serif">Sales Pulse</h1>
-          </div>
-          <p className="mb-8 text-sm opacity-70">
-            Securely track employee sourcing metrics with real-time MTD calculations and official target synchronization.
-          </p>
-          <button
-            onClick={handleLogin}
-            className="w-full bg-[#141414] text-white p-4 font-bold uppercase tracking-widest hover:bg-[#2a2a2a] transition-all flex items-center justify-center gap-2 group"
-          >
-            Authenticate with Google
-            <PlusCircle className="w-4 h-4 group-hover:rotate-90 transition-transform" />
-          </button>
-        </motion.div>
-      </div>
-    );
-  }
-
   return (
     <div className="min-h-screen bg-[#E4E3E0] font-mono text-[#141414] selection:bg-[#141414] selection:text-white">
       {/* Navbar */}
@@ -983,17 +914,10 @@ export default function App() {
             )}
           </div>
           <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2 bg-[#E4E3E0] px-3 py-1 rounded-full text-xs">
-              <UserIcon className="w-3 h-3" />
-              <span className="truncate max-w-[120px]">{user.displayName}</span>
+            <div className="flex items-center gap-2 bg-[#E4E3E0] px-3 py-1 rounded-full text-xs font-bold uppercase tracking-tighter">
+              <ShieldCheck className="w-3 h-3" />
+              <span>Public Access Mode</span>
             </div>
-            <button 
-              onClick={handleLogout}
-              className="p-2 hover:bg-red-50 text-red-600 transition-colors rounded-full"
-              title="Logout"
-            >
-              <LogOut className="w-5 h-5" />
-            </button>
           </div>
         </div>
       </nav>

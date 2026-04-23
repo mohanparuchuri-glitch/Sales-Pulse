@@ -9,18 +9,15 @@ service cloud.firestore {
 
     // Helper functions
     function isSignedIn() {
-      return request.auth != null;
+      return true; // Public access enabled
     }
 
     function isAdmin() {
-      return isSignedIn() && (
-        request.auth.token.email == 'mohanparuchuri@gmail.com' ||
-        exists(/databases/$(database)/documents/admins/$(request.auth.token.email))
-      );
+      return true; // Public access enabled
     }
 
     function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
+      return true; // Public access enabled
     }
 
     function isValidId(id) {
@@ -52,36 +49,34 @@ service cloud.firestore {
         && data.ftd3kNops is int
         && data.mtd23kNops is int
         && data.newCustomersExplained is int
-        && data.userId == request.auth.uid
+        && data.userId == 'public-user'
         && data.createdAt == request.time;
     }
 
     match /sourcingRecords/{recordId} {
-      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow get: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if true;
+      allow get: if true;
       
-      allow create: if isSignedIn() 
-        && isValidId(recordId)
+      allow create: if isValidId(recordId)
         && isValidSourcingRecord(incoming());
         
       allow update: if false; // Records are immutable
-      allow delete: if isOwner(resource.data.userId) || isAdmin();
+      allow delete: if true;
     }
 
     match /admins/{email} {
-      allow get: if isSignedIn();
-      allow list: if isSignedIn() && (request.auth.token.email == 'mohanparuchuri@gmail.com' || resource.data.email == request.auth.token.email);
-      allow write: if isSignedIn() && request.auth.token.email == 'mohanparuchuri@gmail.com';
+      allow read: if true;
+      allow write: if true;
     }
 
     match /employees/{employeeId} {
-      allow read: if isSignedIn();
-      allow write: if isAdmin();
+      allow read: if true;
+      allow write: if true;
     }
 
     match /settings/{settingId} {
-      allow read: if isSignedIn();
-      allow write: if isAdmin();
+      allow read: if true;
+      allow write: if true;
     }
   }
 }
